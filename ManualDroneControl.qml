@@ -15,6 +15,7 @@ Rectangle {
     readonly property color buttonBgInAction: '#191f35'
     readonly property color buttonBorder: "#3a4a62"
     readonly property int  buttonRadius: 10
+    property string selectedDrone: "Tello"
 
     RowLayout {
         anchors.fill: parent
@@ -217,12 +218,40 @@ Rectangle {
                     RowLayout {
                         anchors.fill: parent
 
-                        // empty space - required by design
+                        // Tello Drone Selector
                         Rectangle {
                             Layout.preferredWidth: 0.195 * parent.width
                             Layout.fillHeight: true
                             color: "transparent"
-                        }
+
+                            Button {
+                                    anchors.centerIn: parent
+                                    width: Math.min(parent.width, parent.height) * 0.80
+                                    height: width
+                                    padding: 0
+
+                                onClicked: {
+                                    selectedDrone = "Tello"
+                                    backend.setDroneEnvironment("indoor")
+                                }    
+
+                                    background: Rectangle {
+                                    radius: Math.min(width, height) / 2
+                                    color: selectedDrone === "Tello" ? "#2d7a4a" : "#c13a2a"
+                                    border.color: selectedDrone === "Tello" ? "yellow" : "white"
+                                    border.width: 2
+                                    }
+
+                                    contentItem: Text {
+                                    text: "Tello"
+                                    color: selectedDrone === "Tello" ? "yellow" : "white"
+                                    font.bold: true
+                                    font.pixelSize: Math.max(10, Math.min(18, parent.height * 0.25))
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+        }
+    }
+}
 
                         // Flip Forward Button
                         Rectangle {
@@ -372,14 +401,42 @@ Rectangle {
                             }
                         }
 
-                        // empty space - required by design
+                        // Mini 2 Drone Selector
                         Rectangle {
                             Layout.preferredWidth: 0.195 * parent.width
                             Layout.fillHeight: true
                             color: "transparent"
-                        }
+
+                            Button {
+                                anchors.centerIn: parent
+                                width: Math.min(parent.width, parent.height) * 0.80
+                                height: width
+                                padding: 0
+
+                            onClicked: { 
+                                selectedDrone = "Mini 2"
+                                backend.setDroneEnvironment("outdoor")
+                            }
+
+                                background: Rectangle {
+                                radius: Math.min(width, height) / 2
+                                color: selectedDrone === "Mini 2" ? "#2d7a4a" : "#c13a2a"
+                                border.color: selectedDrone === "Mini 2" ? "yellow" : "white"
+                                border.width: 2
+    }
+
+                                contentItem: Text {
+                                text: "Mini 2"
+                                color: selectedDrone === "Mini 2" ? "yellow" : "white"
+                                font.bold: true
+                                font.pixelSize: Math.max(10, Math.min(18, parent.height * 0.25))
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
                     }
                 }
+            }
+        }
 
                 // **************************************************************************************
                 // >> 3rd Row - Directional Buttons (Turn Left, Left, Stream, Right, Turn Right)       <<

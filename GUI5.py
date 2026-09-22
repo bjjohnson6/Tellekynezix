@@ -12,6 +12,8 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtCore import QObject, Signal, Slot, Property, QProcess, QUrl, QTimer
 from pdf2image import convert_from_path
 from djitellopy import Tello
+#Allows GUI5 to be able to use the indoor and outdoor drone classes
+from drone_interface import IndoorDrone, OutdoorDrone
 import random
 import threading
 import re
@@ -174,6 +176,20 @@ class BrainwavesBackend(QObject):
         if hasattr(self, 'tello'):
             self.camera_controller.set_tello_instance(self.tello)
 
+        #Creates the indoor and outdoor drone options
+        if hasattr(self, 'tello'):
+            self.indoor_drone = IndoorDrone(self.tello)
+
+        self.outdoor_drone = OutdoorDrone()
+
+        #Uses the indoor drone by default
+        if hasattr(self, 'indoor_drone'):
+            self.current_drone = self.indoor_drone
+            self.drone_environment = "indoor"
+
+        #Just a temp test of outdoor environment selection
+        #self.setDroneEnvironment("outdoor")
+
         # Initialize BCI connection for brainwave prediction
         if BCI_AVAILABLE:
             try:
@@ -184,6 +200,23 @@ class BrainwavesBackend(QObject):
                 self.bcicon = None
         else:
             self.bcicon = None
+
+    #Switches between indoor and outdoor drone environments
+    @Slot(str)
+    def setDroneEnvironment(self, environment):
+        environment = environment.lower()
+
+        if environment == "indoor":
+            self.current_drone = self.indoor_drone
+            self.drone_environment = "indoor"
+            self.logMessage.emit("Indoor drone is selected")
+            print("The drone environment switched to:", self.drone_environment)
+
+        elif environment == "outdoor":
+            self.current_drone = self.outdoor_drone
+            self.drone_environment = "outdoor"
+            self.logMessage.emit("Outdoor drone is selected")
+            print("The drone environment switched to:", self.drone_environment)
 
     # Command queue helpers
     def _queue_action(self, action: str, dist: int | None = None):
@@ -545,13 +578,21 @@ class BrainwavesBackend(QObject):
         with self.drone_lock:
             try:
                 if action == 'connect':
-                    self.tello.connect(wait_for_state=False)
-                    battery = self.tello.get_battery()
-                    self.connected = True
-                    self.logMessage.emit(f"Connected to Tello Drone (Battery: {battery}%)")
-                    self.flight_log.insert(0, f"Drone connected (Battery: {battery}%)")
-                    self.flightLogUpdated.emit(self.flight_log)
+                    if self.drone_environment == "indoor":
+                        battery = self.current_drone.connect()
+                        self.connected = True
+                        self.logMessage.emit(f"Connected to Tello Drone (Battery: {battery}%)")
+                        self.flight_log.insert(0, f"Drone connected (Battery: {battery}%)")
+                        self.flightLogUpdated.emit(self.flight_log)
+
+                    elif self.drone_environment == "outdoor":   
+                        self.current_drone.connect()
+                        self.logMessage.emit("Outdoor drone connection not implemented yet")
+                        self.flight_log.insert(0, "Outdoor drone connection not implemented yet")
+                        self.flightLogUpdated.emit(self.flight_log) 
+
                     return
+
                 elif not self.connected:
                     self.logMessage.emit("Drone not connected. Please connect first.")
                     self.flight_log.insert(0, "Command failed: Drone not connected")
