@@ -218,6 +218,21 @@ class BrainwavesBackend(QObject):
             self.logMessage.emit("Outdoor drone is selected")
             print("The drone environment switched to:", self.drone_environment)
 
+        #Sprint 2 placeholder routing for DJI Mini 2
+        #These do Not control the physical Mini 2 yet
+        #They are only here to prove that the commands are reaching the outdoor/Mini 2 backend path.
+
+    def _mini2_placeholder(self, action, value=None):
+        if value is None:
+                message = f"Mini 2 placeholder reached: {action}"
+        else:
+                message = f"Mini 2 placeholder reached: {action} ({value} cm)"
+            
+        print(message)
+        self.logMessage.emit(message)
+        self.flight_log.insert(0, message)
+        self.flightLogUpdated.emit(self.flight_log)
+
     # Command queue helpers
     def _queue_action(self, action: str, dist: int | None = None):
         """
@@ -252,6 +267,11 @@ class BrainwavesBackend(QObject):
 
     @Slot()
     def takeoff(self):
+        #If Mini 2/outdoor is selected, use placeholder routing for the time being
+        if getattr(self, "drone_environment", "indoor") == "outdoor":
+            self._mini2_placeholder("takeoff")
+            return
+       #This is the existing Tello behavior
         self.tello.takeoff()
         self.connected = True
         self.is_flying = True
@@ -592,8 +612,40 @@ class BrainwavesBackend(QObject):
                         self.flightLogUpdated.emit(self.flight_log) 
 
                     return
+                
+                # Sprint 2 Mini 2 placeholder routing
+                if self.drone_environment == "outdoor":
+                        movement_actions = (
+                        "up",
+                        "down",
+                        "forward",
+                        "backward",
+                        "left",
+                        "right"
+                    )
 
-                elif not self.connected:
+                if action in movement_actions:
+                    dist = self._movement_distance_override or 30
+                    self._mini2_placeholder(action, dist)
+
+                elif action == "takeoff":
+                    self._mini2_placeholder("takeoff")
+
+                elif action == "land":
+                    self._mini2_placeholder("land")
+
+                elif action == "turn_left":
+                    self._mini2_placeholder("turn_left")
+
+                elif action == "turn_right":
+                    self._mini2_placeholder("turn_right")
+
+                else:
+                    self._mini2_placeholder(f"unsupported action: {action}")
+
+                    return
+
+                if not self.connected:
                     self.logMessage.emit("Drone not connected. Please connect first.")
                     self.flight_log.insert(0, "Command failed: Drone not connected")
                     self.flightLogUpdated.emit(self.flight_log)
